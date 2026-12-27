@@ -58,5 +58,19 @@ function ask(){const item=round[n],q=item.make();necklace(gems);
 function end(){const right=log.filter(l=>l.ok).length,area=key=>{const m={};log.forEach(l=>{(m[l[key]]=m[l[key]]||[]).push(l.ok?1:0)});const r=Object.entries(m).map(([k,v])=>[k,v.reduce((a,b)=>a+b)/v.length]).sort((a,b)=>b[1]-a[1]);return[r[0],r[r.length-1]]};
  const [best,worst]=area('ao'),missed=log.filter(l=>!l.ok).map(l=>l.p);necklace(gems);
  $('c').innerHTML=`<h2>Round complete</h2><p><b>${score} points</b> · ${right}/10 correct · ${right*10}% accuracy</p><p>Gems this round: ${won.map(g=>G[g][1]).join(', ')||'none yet'}</p><p>Strongest: ${right?`${best[0]} (${Math.round(best[1]*100)}%)`:'keep practising'}<br>Weakest: ${right<10?`${worst[0]} (${Math.round(worst[1]*100)}%)`:'none, full marks'}<br>Revise: ${missed.join(', ')||'nothing missed'}</p><p>${collection()}</p><button class="go" id="s">Play again</button>`;$('s').onclick=start}
-home();
+const showResults=end;
+end=function(){
+  showResults();
+  const body=['Name: ',
+    'Score: '+score,
+    'Correct: '+log.filter(l=>l.ok).length+'/10',
+    'Gems: '+(won.map(g=>G[g][1]).join(', ')||'none'),
+    'Revise: '+(log.filter(l=>!l.ok).map(l=>l.p).join(', ')||'nothing missed')
+  ].join('\n');
+  const b=document.createElement('button');
+  b.textContent='Email my results';
+  b.onclick=()=>{location.href='mailto:yourresults@faaizahkhan.co.uk?subject=Gem%20Quest%20results&body='+encodeURIComponent(body)};
+  $('c').appendChild(b);
+};
+ home();
 </script></body></html>
