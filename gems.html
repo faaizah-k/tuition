@@ -1,0 +1,62 @@
+<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Power and Conflict: Gem Quest</title>
+<style>
+body{margin:0;padding:14px;background:radial-gradient(#2b1650,#0b0618) fixed;color:#f6efff;font:16px/1.5 system-ui,sans-serif}
+main{max-width:640px;margin:auto}h1,h2{font-family:Georgia,serif;line-height:1.2}
+.card{background:#ffffff12;border:1px solid #e6c36a66;border-radius:18px;padding:16px;animation:in .4s}@keyframes in{from{opacity:0;transform:translateY(14px)}}
+button,input{font:inherit;border-radius:10px;padding:10px 14px}button{border:1px solid #e6c36a;background:#1d0f38;color:inherit;cursor:pointer;margin:5px 0}
+.o{display:block;width:100%;text-align:left}.go{background:#e6c36a;color:#1d0f38;font-weight:700}
+.y{background:#14663f}.n{background:#7d2038}svg{width:100%;display:block}
+.new{animation:pop .9s;transform-origin:center;transform-box:fill-box}@keyframes pop{from{transform:scale(4) rotate(90deg);opacity:0}}
+progress{width:100%;accent-color:#e6c36a}
+</style></head><body><main><div id="neck"></div><div id="c" class="card"></div></main>
+<script src="questions.js"></script>
+<script>
+const G=[["Common","Quartz","#e9e4f0"],["Uncommon","Amethyst","#b06cf0"],["Rare","Sapphire","#3f8cff"],["Epic","Emerald","#27d18b"],["Legendary","Ruby","#ff3d6e"]];
+const $=id=>document.getElementById(id),mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let seen=load('gq-seen',{}),gems=load('gq-gems',[]),round,n,score,streak,log,won;
+const others=(p,f)=>mix(POEMS.filter(o=>o!==p)).slice(0,3).map(o=>o[f]);
+function bank(p){const b=[],add=(k,ao,q)=>b.push({id:p.p+k,p:p.p,ao,...q});
+ const fact=(k,ao,label,hard,why)=>add(k,ao,{hard,make(){const wrong=others(p,k==='u'?'t':k);
+  if(Math.random()<.35){const truth=Math.random()<.5;return{q:`True or false? ${label} of ‘${p.p}’: ${truth?p[k]:wrong[0]}.`,a:truth?'True':'False',opts:['True','False'],why:`${truth?'':'That describes a different poem. '}For ‘${p.p}’: ${p[k]}. ${why}`}}
+  return{q:`Which is the best description of ${label.toLowerCase()} of ‘${p.p}’?`,a:p[k],opts:mix([p[k],...wrong]),why:`${p[k]}. ${why} The other options belong to different poems.`}}});
+ fact('i','AO1','A central idea',false,'Use this as the start of your argument.');
+ fact('t','AO2','A method and its effect in the writing',true,'Link the effect to the poet’s message.');
+ fact('u','AO2','A feature of the form or structure',true,'Say how this shapes the reader’s response.');
+ fact('c','AO3','The context',false,'Only use context where it explains a choice or idea.');
+ add('x','AO1',{hard:true,make(){const [best,r]=p.x,norm=s=>s.replace('Extract from ','');
+  const wrong=mix(POEMS.map(o=>norm(o.p)).filter(x=>x!==best&&x!==norm(p.p))).slice(0,3);
+  return{q:`Which of these gives a strong comparison with ‘${p.p}’ because ${r}?`,a:best,opts:mix([best,...wrong]),why:`‘${best}’: ${r}. Other pairings can work if you argue them well.`}}});
+ (p.g||[]).forEach((g,j)=>add('g'+j,'AO1',{quote:true,hard:true,make:()=>({q:`Fill the gap from ‘${p.p}’: ${g[0]}`,a:g[1].split('|')[0],alt:g[1],why:g[2]})}));
+ return b}
+const BANK=POEMS.flatMap(bank),SP=SPELL.map((s,j)=>{const [a,w]=s.split('|');return{id:'s'+j,p:'Writing skills',ao:'AO4',make:()=>({q:'Which spelling is correct?',a,opts:mix([a,...w.split(',')]),why:`‘${a}’ is correct. Accurate terms make analysis clearer.`})}});
+const least=a=>mix(a).sort((x,y)=>(seen[x.id]||0)-(seen[y.id]||0));
+// 9 least-practised poems (one question each) plus 1 spelling question
+function pick(){const count=p=>BANK.filter(q=>q.p===p.p).reduce((s,q)=>s+(seen[q.id]||0),0);
+ const chosen=mix(POEMS).sort((a,b)=>count(a)-count(b)).slice(0,9).sort((a,b)=>!!b.g-!!a.g);
+ const kinds=['quote','quote','AO2','AO2','AO2','AO3','AO3','AO1','AO1'];
+ const out=chosen.map((p,j)=>{const all=BANK.filter(q=>q.p===p.p),k=kinds[j],fit=all.filter(q=>k==='quote'?q.quote:q.ao===k&&!q.quote);return least(fit.length?fit:all)[0]});
+ return mix([...out,least(SP)[0]])}
+function necklace(list,fresh){const s=list.slice(-30),k=Math.max(s.length,1);
+ $('neck').innerHTML=`<svg viewBox="0 0 400 170" role="img" aria-label="Necklace with ${list.length} gems"><path d="M15 10Q200 270 385 10" fill="none" stroke="#e6c36a" stroke-width="3"/>${s.map((g,i)=>{const t=(i+1)/(k+1),x=15+370*t,y=10+520*t*(1-t),r=6+g*2;return `<g class="${fresh&&i===s.length-1?'new':''}"><path d="M${x} ${y-r}l${r} ${r}-${r} ${r*1.4}-${r}-${r*1.4}z" fill="${G[g][2]}" stroke="#fff"/></g>`}).join('')}</svg>`}
+const collection=()=>G.map((g,i)=>`<span style="color:${g[2]};opacity:${gems.includes(i)?1:.35}">◆ ${g[1]} (${g[0]}) ×${gems.filter(x=>x===i).length}</span>`).join('<br>');
+function home(){necklace(gems);$('c').innerHTML=`<h1>Gem Quest</h1><p>10 questions per round on AQA Power and Conflict. Streaks and harder questions earn rarer gems.</p><p>${collection()}</p><button class="go" id="s">Start a round</button>`;$('s').onclick=start}
+function start(){round=pick();n=score=streak=0;log=[];won=[];ask()}
+function ask(){const item=round[n],q=item.make();necklace(gems);
+ $('c').innerHTML=`<progress max="10" value="${n}"></progress><p>Question ${n+1} of 10 · ${item.ao} · Score ${score} · Streak ${streak}</p><h2>${q.q}</h2><div id="a"></div><div id="f" aria-live="polite"></div>`;
+ let answered=false;const finish=(ok,btn)=>{if(answered)return;answered=true;
+  streak=ok?streak+1:0;let got='';seen[item.id]=(seen[item.id]||0)+1;save('gq-seen',seen);log.push({ao:item.ao,p:item.p,ok});
+  if(ok){const pts=(item.hard?20:10)+5*(streak-1),g=Math.min(4,(streak>=7?4:streak>=5?3:streak>=3?2:streak>=2?1:0)+(item.hard?1:0));score+=pts;gems.push(g);won.push(g);save('gq-gems',gems);necklace(gems,true);got=` +${pts} points. You unlocked a ${G[g][0]} ${G[g][1]}!`}
+  if(btn)btn.classList.add(ok?'y':'n');document.querySelectorAll('.o').forEach(b=>{b.disabled=true;if(b.textContent===q.a)b.classList.add('y')});
+  window.goatcounter?.count({path:`${item.id} ${ok?'right':'wrong'}`,event:true});
+  $('f').innerHTML=`<p><b>${ok?'Correct!':'Not quite.'}</b>${got}</p>${ok?'':`<p>Answer: <b>${q.a}</b></p>`}<p>${q.why}</p><button class="go" id="next">${n<9?'Next question':'See results'}</button>`;
+  $('next').onclick=()=>{++n<10?ask():end()}};
+ if(q.opts)q.opts.forEach(o=>{const b=document.createElement('button');b.className='o';b.textContent=o;b.onclick=()=>finish(o===q.a,b);$('a').appendChild(b)});
+ else{$('a').innerHTML='<input id="t" autocomplete="off" aria-label="Missing word"> <button id="k">Check</button>';const norm=s=>s.toLowerCase().replace(/[^a-z]/g,'');
+  const go=()=>{const v=norm($('t').value);if(v)finish(q.alt.split('|').some(a=>norm(a)===v))};$('k').onclick=go;$('t').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go()}}}}
+function end(){const right=log.filter(l=>l.ok).length,area=key=>{const m={};log.forEach(l=>{(m[l[key]]=m[l[key]]||[]).push(l.ok?1:0)});const r=Object.entries(m).map(([k,v])=>[k,v.reduce((a,b)=>a+b)/v.length]).sort((a,b)=>b[1]-a[1]);return[r[0],r[r.length-1]]};
+ const [best,worst]=area('ao'),missed=log.filter(l=>!l.ok).map(l=>l.p);necklace(gems);
+ $('c').innerHTML=`<h2>Round complete</h2><p><b>${score} points</b> · ${right}/10 correct · ${right*10}% accuracy</p><p>Gems this round: ${won.map(g=>G[g][1]).join(', ')||'none yet'}</p><p>Strongest: ${right?`${best[0]} (${Math.round(best[1]*100)}%)`:'keep practising'}<br>Weakest: ${right<10?`${worst[0]} (${Math.round(worst[1]*100)}%)`:'none, full marks'}<br>Revise: ${missed.join(', ')||'nothing missed'}</p><p>${collection()}</p><button class="go" id="s">Play again</button>`;$('s').onclick=start}
+home();
+</script></body></html>
